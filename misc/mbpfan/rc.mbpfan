@@ -1,0 +1,31 @@
+#!/bin/sh
+#
+# /etc/rc.d/rc.mbpfan
+#
+# Start/stop/restart mbpfan.
+#
+# To make mbpfan start automatically at boot, make this
+# file executable:  chmod 755 /etc/rc.d/rc.mbpfan
+#
+# and also you must add this to /etc/rc.d/rc.local:
+#
+# if [ -x /etc/rc.d/rc.mbpfan ]; then
+#   /etc/rc.d/rc.mbpfan start
+# fi
+
+case "$1" in
+  'start')
+    /usr/sbin/mbpfan -f >/dev/null &
+  ;;
+  'stop')
+    pkill -f /usr/sbin/mbpfan >/dev/null 2>&1
+  ;;
+  'restart')
+    pkill -f /usr/sbin/mbpfan >/dev/null 2>&1
+    sleep 1
+    /usr/sbin/mbpfan -f >/dev/null &
+  ;;
+  *)
+    echo "Usage: $0 {start|stop|restart}"
+  ;;
+esac

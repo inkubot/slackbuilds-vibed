@@ -1,0 +1,43 @@
+mbpfan (fan control daemon for Apple MacBook machines)
+
+A simple daemon to control fan speed on Apple MacBook/MacBook Pro
+machines running Linux. Version 2.5.0 adds support for the hwmon
+layout used by Linux kernel 7.3+ where applesmc fan files moved to
+/sys/devices/platform/applesmc.768/hwmon/hwmon*/.
+
+Upstream: https://github.com/linux-on-mac/mbpfan/
+
+Requirements:
+  - applesmc kernel module loaded (standard on Apple hardware)
+  - coretemp kernel module (for CPU temperature)
+
+Build dependencies: none (plain C, no external libs beyond libm)
+
+Configuration:
+  The package ships a tuned /etc/mbpfan.conf for MacBook Pro 2017 15"
+  (MacBook14,3). On first install it becomes /etc/mbpfan.conf; on
+  upgrades it is saved as /etc/mbpfan.conf.new so you can diff and
+  merge.
+
+  Tuned values (MacBook14,3):
+    low_temp = 50     (quiet below 50°C)
+    high_temp = 58    (fans ramp up from 58°C)
+    max_temp = 72     (fans at max above 72°C, prevents CPU throttling)
+    polling_interval = 1
+
+  To cap fan speeds for extra quietness, uncomment min_fan*_speed and
+  max_fan*_speed in /etc/mbpfan.conf. Check your hardware limits:
+    cat /sys/devices/platform/applesmc.768/hwmon/hwmon*/fan*_min
+    cat /sys/devices/platform/applesmc.768/hwmon/hwmon*/fan*_max
+
+Starting at boot:
+  Add to /etc/rc.d/rc.local:
+    if [ -x /etc/rc.d/rc.mbpfan ]; then
+      /etc/rc.d/rc.mbpfan start
+    fi
+
+Running manually:
+  /usr/sbin/mbpfan -f -v   (foreground, verbose)
+
+Known issues:
+  - None specific to 2.5.0 on Slackware -current.

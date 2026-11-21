@@ -1,0 +1,88 @@
+#!/bin/bash
+# SlackBuild for mbpfan (fan control daemon for Apple MacBook machines)
+#
+# Based on SBo SlackBuild by Jay Lanagan, adapted for 2.5.0 and
+# Slackware -current (vibed).
+#
+# 2.5.0 adds support for the hwmon layout used by Linux 7.3+ kernels
+# where applesmc fan files moved to /sys/devices/platform/applesmc.768/hwmon/hwmon*/
+
+set -e
+
+CWD=$(pwd)
+PRGNAM=mbpfan
+VERSION=${VERSION:-2.5.0}
+BUILD=${BUILD:-1}
+TAG=${TAG:-_vibed}
+PKGTYPE=${PKGTYPE:-txz}
+ARCH=$(uname -m)
+
+TMP=${TMP:-/tmp/$TAG}
+PKG=$TMP/package-$PRGNAM
+OUTPUT=${OUTPUT:-/tmp}
+mkdir -p $TMP $PKG $OUTPUT
+
+case $ARCH in
+  x86_64) SLKCFLAGS="-O2 -fPIC";;
+  i*86)   SLKCFLAGS="-O2";;
+  *) echo "Unsupported ARCH: $ARCH" >&2; exit 1;;
+esac
+
+# --- extract ---
+cd $TMP
+rm -rf $PRGNAM-$VERSION
+tar xzf $CWD/$PRGNAM-$VERSION.tar.gz
+cd $PRGNAM-$VERSION
+chown -R root:root . 2>/dev/null || true
+find . -type d -perm 750 -exec chmod 755 {} \; 2>/dev/null || true
+
+# --- build ---
+# The Makefile uses -std=c99 already; just add our CFLAGS.
+make CFLAGS="$SLKCFLAGS" || exit 1
+
+# --- install ---
+make install DESTDIR=$PKG || exit 1
+
+# --- strip ---
+find $PKG -type f -perm -u+x -exec strip --strip-unneeded {} \; 2>/dev/null || true
+
+# --- rename config to .new so doinst.sh handles it ---
+mv $PKG/etc/mbpfan.conf $PKG/etc/mbpfan.conf.new
+
+# --- install our tuned config as the .new (overrides upstream default) ---
+# This is the config shipped with the package; doinst.sh will install it
+# as /etc/mbpfan.conf on first install, or leave .new on upgrades.
+cp $CWD/mbpfan.conf $PKG/etc/mbpfan.conf.new
+
+# --- install rc script ---
+mkdir -p $PKG/etc/rc.d
+cp $CWD/rc.mbpfan $PKG/etc/rc.d/rc.mbpfan
+chmod 755 $PKG/etc/rc.d/rc.mbpfan
+
+# --- cleanup: remove systemd and modules-load (not applicable on Slackware) ---
+rm -rf $PKG/lib
+rm -rf $PKG/usr/share/doc
+
+# --- man page: move to /usr/man and ensure gzip ---
+mkdir -p $PKG/usr/man/man8
+mv $PKG/usr/share/man/man8/mbpfan.8.gz $PKG/usr/man/man8/ 2>/dev/null || true
+rm -rf $PKG/usr/share/man
+# Re-compress if not already gz
+[ -f $PKG/usr/man/man8/mbpfan.8 ] && gzip -9 $PKG/usr/man/man8/mbpfan.8
+
+# --- docs ---
+mkdir -p $PKG/usr/doc/$PRGNAM-$VERSION
+cp -a AUTHORS COPYING README.md $PKG/usr/doc/$PRGNAM-$VERSION/
+cat $CWD/$PRGNAM.SlackBuild > $PKG/usr/doc/$PRGNAM-$VERSION/$PRGNAM.SlackBuild
+
+# --- install scripts ---
+mkdir -p $PKG/install
+cat $CWD/slack-desc > $PKG/install/slack-desc
+cat $CWD/doinst.sh > $PKG/install/doinst.sh
+
+# --- cleanup empty dirs ---
+find $PKG -type d -empty -delete 2>/dev/null || true
+
+# --- package ---
+cd $PKG
+/sbin/makepkg -l y -c n $OUTPUT/$PRGNAM-$VERSION-$ARCH-$BUILD$TAG.$PKGTYPE
