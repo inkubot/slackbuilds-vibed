@@ -13,20 +13,14 @@ License: MIT
 
 INSTALLATION
 ============
-  # 1. Get the exact source commit validated for this SlackBuild
-  git clone https://github.com/noctalia-dev/umbriel.git
-  cd umbriel
-  git checkout 6a7ee9587c521799712e809b571b7d01b2372cdb
+  # 1. Fetch the v1.1.0 release tarball (see .info for DOWNLOAD/MD5SUM)
+  source ./umbriel.info
+  wget -O umbriel-1.1.0.tar.gz "$DOWNLOAD"
+  md5sum -c <(echo "$MD5SUM  umbriel-1.1.0.tar.gz")
 
-  # 2. Build the tarball the SlackBuild expects (umbriel-0.1.0.tar.gz)
-  cd ..
-  tar czf umbriel-0.1.0.tar.gz --exclude='./.git' umbriel
-
-  # 3. Build the package and install it (run as root)
-  cp umbriel-0.1.0.tar.gz /path/to/slackbuilds-vibed/graphics/umbriel/
-  cd /path/to/slackbuilds-vibed/graphics/umbriel
+  # 2. Build the package and install it (run as root)
   ./umbriel.SlackBuild
-  upgradepkg --install-new umbriel-0.1.0-*.txz
+  upgradepkg --install-new umbriel-1.1.0-*.txz
 
 DEPENDENCIES
 ============
@@ -41,8 +35,12 @@ Requires from SlackBuilds.org (listed in REQUIRES):
 Optional build features (default auto; skipped here when the lib is
 absent):
   jemalloc     - used automatically on glibc if the dev package is present
-  libsystemd   - skipped (not installed); the localed keymap lookup is
-                 disabled and keyboards fall back to libxkbcommon defaults
+  libsystemd   - loaded at runtime when present (since 1.1.0); keyboard
+                 keymap falls back to libxkbcommon defaults otherwise
+
+The Meson `init` option is set to `none` (Slackware uses BSD init), so no
+systemd/dinit service files are installed; the BSD-init session launcher
+in this repo replaces upstream's start-umbriel.
 
 BUILD RUNTIME (optional, not used):
   Xwayland     - needed at runtime for X11 apps (spawned on demand)
@@ -51,13 +49,13 @@ BUILD RUNTIME (optional, not used):
 BUILDING
 ========
   source ./umbriel.info
-  wget -O umbriel-0.1.0.tar.gz "$DOWNLOAD"
-  md5sum -c <(echo "$MD5SUM  umbriel-0.1.0.tar.gz")
+  wget -O umbriel-1.1.0.tar.gz "$DOWNLOAD"
+  md5sum -c <(echo "$MD5SUM  umbriel-1.1.0.tar.gz")
   ./umbriel.SlackBuild
 
 The build configures Meson with the final /usr prefix (the datadir path is
-compiled in, so it must not be changed afterward) and disables the unit
-test / harness targets.
+compiled in, so it must not be changed afterward), disables the unit test /
+harness targets, and sets -Dinit=none.
 
 RUNNING
 =======

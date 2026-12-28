@@ -5,9 +5,9 @@ set -e
 
 CWD=$(pwd)
 PRGNAM=umbriel
-VERSION=${VERSION:-0.1.0}
+VERSION=${VERSION:-1.1.0}
 BUILD=${BUILD:-1}
-TAG=${TAG:-vibed}
+TAG=${TAG:-_vibed}
 PKGTYPE=${PKGTYPE:-txz}
 ARCH=$(uname -m)
 
@@ -24,8 +24,6 @@ case $ARCH in
   *) echo "Unsupported ARCH" >&2; exit 1;;
 esac
 
-HASH="f46c0e2f1072d5920f8b21deb0af7580"
-
 cd $TMP
 rm -rf $PRGNAM-$VERSION
 mkdir -p $PRGNAM-$VERSION
@@ -38,11 +36,14 @@ find . -type d -perm 750 -exec chmod 755 {} \; 2>/dev/null || true
 # Umbriel is a Meson project. Configure with the FINAL install prefix (the
 # datadir path is compiled in, so it must not be changed after setup).
 # Release build: disable the unit-test/harness targets we don't want.
+# -Dinit=none: Slackware uses BSD init, so no systemd/dinit service files
+# (new in 1.1.0; the session launcher is replaced below regardless).
 meson setup build \
   --buildtype=release \
   --prefix=/usr \
   -Dtests=disabled \
   -Dharness=disabled \
+  -Dinit=none \
   > /dev/null
 meson compile -C build > /dev/null
 
@@ -59,7 +60,7 @@ DESTDIR=$PKG meson install -C build > /dev/null
 # Session launcher: replace the upstream launcher with the BSD-init (Slackware) one.
 rm -f $PKG/usr/bin/start-umbriel
 install -m 0755 $CWD/start-umbriel.slackware $PKG/usr/bin/start-umbriel
-rm -rf $PKG/usr/lib/systemd
+rm -rf $PKG/usr/lib/systemd $PKG/usr/lib/dinit $PKG/etc/dinit.d 2>/dev/null || true
 
 # Strip only shared libraries; keep the static core archive intact.
 find $PKG -type f -name '*.so*' -exec strip --strip-unneeded {} \; 2>/dev/null || true
@@ -71,4 +72,4 @@ find $PKG/usr -type f \( -name '*.1' -o -name '*.3' -o -name '*.5' -o -name '*.7
 cd $PKG
 mkdir -p $PKG/install
 install -m 0644 $CWD/slack-desc $PKG/install/slack-desc
-makepkg -l y -c n $OUTPUT/$PRGNAM-$VERSION-$TAG-$BUILD.$PKGTYPE
+makepkg -l y -c n $OUTPUT/$PRGNAM-$VERSION-$ARCH-$BUILD$TAG.$PKGTYPE
