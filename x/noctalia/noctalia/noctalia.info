@@ -1,0 +1,11 @@
+# Noctalia info. MD5SUM from the real download (see README).
+PRGNAM="noctalia"
+VERSION="5.8.0"
+HOMEPAGE="https://github.com/noctalia-dev/noctalia"
+DOWNLOAD="https://github.com/noctalia-dev/noctalia/releases/download/v5.8.0/noctalia-v5.8.0.tar.gz"
+FILE=""
+MD5SUM="478f4c779119f6e68a62d0de4f4ecebe"
+#MD5SUM_x86_64=""
+REQUIRES="sdbus-cpp md4c"
+MAINTAINER="inkubot <inkubot@gmail.com>"
+EMAIL="inkubot@gmail.com"
